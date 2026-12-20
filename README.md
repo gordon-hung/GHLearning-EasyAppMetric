@@ -1,29 +1,61 @@
-# GHLearning-EasyAppMetric
+# ghlearning-easyappmetric
 
-[![.NET](https://github.com/gordon-hung/GHLearning-EasyAppMetric/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/GHLearning-EasyAppMetric/actions/workflows/dotnet.yml)
+[![.NET](https://github.com/gordon-hung/ghlearning-easyappmetric/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-easyappmetric/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-easyappmetric)
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/GHLearning-EasyAppMetric)
+**English** | [繁體中文](README.zh-TW.md)
 
-An [OpenTelemetry Prometheus exporter](https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/metrics/sdk_exporters/prometheus.md) for configuring an ASP.NET Core application with an endpoint for Prometheus to scrape.Gordon Hung Learning Easy App Metric
+An ASP.NET Core Web API that publishes **custom application metrics** with `System.Diagnostics.Metrics` and exposes them through the [OpenTelemetry Prometheus exporter](https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/metrics/sdk_exporters/prometheus.md) so Prometheus can scrape them. A Grafana dashboard (`App Metrics-*.json`) is included.
 
-### Steps to enable OpenTelemetry.Exporter.Prometheus.AspNetCore
+## What it measures
 
-#### Step 1: Install Package
+`Metrics/AppMetric.cs` creates counters through `IMeterFactory`, and `Middlewares/AppMetricMiddleware.cs` records every request:
+
+| Metric | When | Labels |
+|---|---|---|
+| `api_request_response_status_start` | application started | - |
+| `api_request_response_status_stop` | application stopped | - |
+| `api_request_response_status_receive` | request received | `service_name`, `application_name`, `environment_name`, `request_path` |
+| `api_request_response_status_response` | response sent | the labels above + `status_code` |
+
+`TestController` (`/api/Test/ok`, `notfound`, `badrequest`, `error`, `exception`, `randomresponse`) produces different status codes so the dashboard has data to show.
+
+## Endpoints
+
+| Path | Description |
+|---|---|
+| `/metrics` | Prometheus scrape endpoint |
+| `/live`, `/healthz` | Health checks |
+| `/swagger`, `/api-docs`, `/scalar/v1` | API documentation (Swagger UI, ReDoc, Scalar) from `/openapi/v1.json` |
+
+## Getting started
+
+Prerequisite: [.NET 11 SDK](https://dotnet.microsoft.com/download). Docker is optional.
+
+```bash
+dotnet run --project src/GHLearning.EasyAppMetric.WebApi
+# or
+docker build -f src/GHLearning.EasyAppMetric.WebApi/Dockerfile -t easyappmetric .
+```
+
+Point Prometheus at `/metrics` and import `App Metrics-*.json` into Grafana.
+
+## Enabling the OpenTelemetry Prometheus exporter
+
+### Step 1: Install the package
 
 ```shell
 dotnet add package --prerelease OpenTelemetry.Exporter.Prometheus.AspNetCore
 ```
 
-#### Step 2: Configure OpenTelemetry MeterProvider
+### Step 2: Configure the OpenTelemetry MeterProvider
 
-* When using [OpenTelemetry.Extensions.Hosting](https://github.com/open-telemetry/opentelemetry-dotnet/blob/coreunstable-1.12.0-beta.1/src/OpenTelemetry.Extensions.Hosting/README.md) package on .NET 6.0+:
+* With the [OpenTelemetry.Extensions.Hosting](https://github.com/open-telemetry/opentelemetry-dotnet/blob/main/src/OpenTelemetry.Extensions.Hosting/README.md) package:
   ```csharp
   services.AddOpenTelemetry()
       .WithMetrics(builder => builder
           .AddPrometheusExporter());
   ```
-* Or configure directly:
-  Call the `MeterProviderBuilder.AddPrometheusExporter` extension to register the Prometheus exporter.
+* Or configure it directly with `MeterProviderBuilder.AddPrometheusExporter`:
   ```csharp
   var meterProvider = Sdk.CreateMeterProviderBuilder()
       .AddPrometheusExporter()
@@ -31,109 +63,42 @@ dotnet add package --prerelease OpenTelemetry.Exporter.Prometheus.AspNetCore
   builder.Services.AddSingleton(meterProvider);
   ```
 
-#### Step 3: Configure Prometheus Scraping Endpoint
+### Step 3: Configure the Prometheus scraping endpoint
 
-* Register Prometheus scraping middleware using the `UseOpenTelemetryPrometheusScrapingEndpoint` extension method on `IApplicationBuilder` :
+Register the scraping middleware with `UseOpenTelemetryPrometheusScrapingEndpoint` (this project uses the `MapPrometheusScrapingEndpoint("/metrics")` endpoint-routing variant):
 
-  ```csharp
-  var builder = WebApplication.CreateBuilder(args);
-  var app = builder.Build();
-  app.UseOpenTelemetryPrometheusScrapingEndpoint();
-  ```
-
-  Overloads of the `UseOpenTelemetryPrometheusScrapingEndpoint` extension are provided to change the path or for more advanced configuration a predicate function can be used:
-
-  ```csharp
-  app.UseOpenTelemetryPrometheusScrapingEndpoint(
-          context => context.Request.Path == "/internal/metrics"
-              && context.Connection.LocalPort == 5067);
-  ```
-
-  This can be used in combination with [configuring multiple ports on the ASP.NET application](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/endpoints) to expose the scraping endpoint on a different port.
-
-### Configuration
-
-The `PrometheusExporter` can be configured using the `PrometheusAspNetCoreOptions` properties.
-
-#### ScrapeEndpointPath
-
-Defines the path for the Prometheus scrape endpoint for the middleware registered by `UseOpenTelemetryPrometheusScrapingEndpoint`. Default value: `"/metrics"`.
-
-#### ScrapeResponseCacheDurationMilliseconds
-
-Configures scrape endpoint response caching. Multiple scrape requests within the cache duration time period will receive the same previously generated response. The default value is `300`. Set to `0` to disable response caching.
-
-### Troubleshooting
-
-This component uses an [EventSource](https://docs.microsoft.com/dotnet/api/system.diagnostics.tracing.eventsource) with the name "OpenTelemetry-Exporter-Prometheus" for its internal logging. Please refer to [SDK troubleshooting](https://github.com/open-telemetry/opentelemetry-dotnet/blob/coreunstable-1.12.0-beta.1/src/OpenTelemetry/README.md#troubleshooting) for instructions on seeing these internal logs.
-
-### References
-
-* [OpenTelemetry Project](https://opentelemetry.io/)
-* [Prometheus](https://prometheus.io/)
-
-### Steps to enable OpenTelemetry.Exporter.Prometheus.AspNetCore
-
-#### Step 1: Install Package
-
-```shell
-dotnet add package --prerelease OpenTelemetry.Exporter.Prometheus.AspNetCore
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+var app = builder.Build();
+app.UseOpenTelemetryPrometheusScrapingEndpoint();
 ```
 
-#### Step 2: Configure OpenTelemetry MeterProvider
+Overloads let you change the path, or use a predicate for advanced configuration:
 
-* When using [OpenTelemetry.Extensions.Hosting](https://github.com/open-telemetry/opentelemetry-dotnet/blob/coreunstable-1.12.0-beta.1/src/OpenTelemetry.Extensions.Hosting/README.md) package on .NET 6.0+:
-  ```csharp
-  services.AddOpenTelemetry()
-      .WithMetrics(builder => builder
-          .AddPrometheusExporter());
-  ```
-* Or configure directly:
-  Call the `MeterProviderBuilder.AddPrometheusExporter` extension to register the Prometheus exporter.
-  ```csharp
-  var meterProvider = Sdk.CreateMeterProviderBuilder()
-      .AddPrometheusExporter()
-      .Build();
-  builder.Services.AddSingleton(meterProvider);
-  ```
+```csharp
+app.UseOpenTelemetryPrometheusScrapingEndpoint(
+        context => context.Request.Path == "/internal/metrics"
+            && context.Connection.LocalPort == 5067);
+```
 
-#### Step 3: Configure Prometheus Scraping Endpoint
-
-* Register Prometheus scraping middleware using the `UseOpenTelemetryPrometheusScrapingEndpoint` extension method on `IApplicationBuilder` :
-
-  ```csharp
-  var builder = WebApplication.CreateBuilder(args);
-  var app = builder.Build();
-  app.UseOpenTelemetryPrometheusScrapingEndpoint();
-  ```
-
-  Overloads of the `UseOpenTelemetryPrometheusScrapingEndpoint` extension are provided to change the path or for more advanced configuration a predicate function can be used:
-
-  ```csharp
-  app.UseOpenTelemetryPrometheusScrapingEndpoint(
-          context => context.Request.Path == "/internal/metrics"
-              && context.Connection.LocalPort == 5067);
-  ```
-
-  This can be used in combination with [configuring multiple ports on the ASP.NET application](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/endpoints) to expose the scraping endpoint on a different port.
+Combine this with [multiple Kestrel endpoints](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/endpoints) to expose the scraping endpoint on a different port.
 
 ### Configuration
 
-The `PrometheusExporter` can be configured using the `PrometheusAspNetCoreOptions` properties.
+`PrometheusAspNetCoreOptions` configures the exporter:
 
-#### ScrapeEndpointPath
-
-Defines the path for the Prometheus scrape endpoint for the middleware registered by `UseOpenTelemetryPrometheusScrapingEndpoint`. Default value: `"/metrics"`.
-
-#### ScrapeResponseCacheDurationMilliseconds
-
-Configures scrape endpoint response caching. Multiple scrape requests within the cache duration time period will receive the same previously generated response. The default value is `300`. Set to `0` to disable response caching.
+- **ScrapeEndpointPath** - path of the scrape endpoint registered by `UseOpenTelemetryPrometheusScrapingEndpoint`. Default: `"/metrics"`.
+- **ScrapeResponseCacheDurationMilliseconds** - scrape requests within this window receive the same cached response. Default: `300`; set to `0` to disable caching.
 
 ### Troubleshooting
 
-This component uses an [EventSource](https://docs.microsoft.com/dotnet/api/system.diagnostics.tracing.eventsource) with the name "OpenTelemetry-Exporter-Prometheus" for its internal logging. Please refer to [SDK troubleshooting](https://github.com/open-telemetry/opentelemetry-dotnet/blob/coreunstable-1.12.0-beta.1/src/OpenTelemetry/README.md#troubleshooting) for instructions on seeing these internal logs.
+The exporter logs through an [EventSource](https://learn.microsoft.com/dotnet/api/system.diagnostics.tracing.eventsource) named `OpenTelemetry-Exporter-Prometheus`. See [SDK troubleshooting](https://github.com/open-telemetry/opentelemetry-dotnet/blob/main/src/OpenTelemetry/README.md#troubleshooting) to view these internal logs.
 
-### References
+## References
 
-* [OpenTelemetry Project](https://opentelemetry.io/)
+* [OpenTelemetry](https://opentelemetry.io/)
 * [Prometheus](https://prometheus.io/)
+
+## For AI agents
+
+See [AGENTS.md](AGENTS.md) for repository conventions and commands.
