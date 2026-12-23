@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents (Codex, Claude Code, GitHub Copilot, Cursor and similar tools) working in **ghlearning-easyappmetric**.
+Instructions for AI coding agents (Codex, Claude Code, GitHub Copilot, Cursor and similar tools) working in **ghlearning-appmetrics-sample**.
 
 ## Read the README first
 
@@ -15,12 +15,12 @@ The README explains what this sample demonstrates, how it is organised and how t
 
 ## Repository facts
 
-- GitHub: `gordon-hung/ghlearning-easyappmetric`
-- Solution: `GHLearning.EasyAppMetric.sln`
+- GitHub: `gordon-hung/ghlearning-appmetrics-sample`
+- Solution: `GHLearning.AppMetricsSample.sln`
 - Target framework: .NET 11 (`net11.0`), defined in the project file.
 - Root namespace: `GHLearning.*`. Keep namespaces aligned with project and folder names.
 - Projects:
-  - `src/GHLearning.EasyAppMetric.WebApi/GHLearning.EasyAppMetric.WebApi.csproj` (web)
+  - `src/GHLearning.AppMetricsSample.WebApi/GHLearning.AppMetricsSample.WebApi.csproj` (web)
 
 ## Build and test
 

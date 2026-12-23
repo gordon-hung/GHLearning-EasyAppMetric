@@ -1,4 +1,4 @@
-﻿namespace GHLearning.EasyAppMetric.WebApi.Metrics;
+﻿namespace GHLearning.AppMetricsSample.WebApi.Metrics;
 
 public interface IAppMetric
 {

@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics.Metrics;
-using GHLearning.EasyAppMetric.WebApi.Metrics;
+using GHLearning.AppMetricsSample.WebApi.Metrics;
 
-namespace GHLearning.EasyAppMetric.WebApi.Metrics;
+namespace GHLearning.AppMetricsSample.WebApi.Metrics;
 
 internal sealed class AppMetric : IAppMetric, IHostedService
 {

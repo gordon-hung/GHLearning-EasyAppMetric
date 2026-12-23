@@ -1,7 +1,7 @@
 ﻿using System.Net.Mime;
 using System.Text.Json.Serialization;
-using GHLearning.EasyAppMetric.WebApi.Metrics;
-using GHLearning.EasyAppMetric.WebApi.Middlewares;
+using GHLearning.AppMetricsSample.WebApi.Metrics;
+using GHLearning.AppMetricsSample.WebApi.Middlewares;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;

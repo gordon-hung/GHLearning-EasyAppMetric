@@ -1,6 +1,6 @@
-# ghlearning-easyappmetric
+# ghlearning-appmetrics-sample
 
-[![.NET](https://github.com/gordon-hung/ghlearning-easyappmetric/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-easyappmetric/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-easyappmetric)
+[![.NET](https://github.com/gordon-hung/ghlearning-appmetrics-sample/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-appmetrics-sample/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-appmetrics-sample)
 
 [English](README.md) | **繁體中文**
 
@@ -32,9 +32,9 @@
 需求：[.NET 11 SDK](https://dotnet.microsoft.com/download)，Docker 可選。
 
 ```bash
-dotnet run --project src/GHLearning.EasyAppMetric.WebApi
+dotnet run --project src/GHLearning.AppMetricsSample.WebApi
 # 或
-docker build -f src/GHLearning.EasyAppMetric.WebApi/Dockerfile -t easyappmetric .
+docker build -f src/GHLearning.AppMetricsSample.WebApi/Dockerfile -t appmetrics-sample .
 ```
 
 將 Prometheus 指向 `/metrics`，並把 `App Metrics-*.json` 匯入 Grafana。
